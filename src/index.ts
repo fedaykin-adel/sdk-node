@@ -1,16 +1,11 @@
-// adapta Node/Express e Hono para um único fluxo de ingest
-// import { ingest } from "@shaayud/sdk-core";
-function loadCore(): any {
-  try {
-    // evita que o bundler (SWC/Webpack) resolva no build
-    // @ts-ignore
-    const rq = eval('require');
-    return rq('@shaayud/sdk-core');
-  } catch {
-    return null;
-  }
-}
+// sdk-ingest.ts — ingest unificado via fetch (Node/Express e Hono)
+// Dependência: geoip-lite (npm i geoip-lite). Node >= 18 (fetch nativo).
 import geoip from "geoip-lite";
+
+/** URL de ingest (padrão) — pode sobrescrever com env */
+const INGEST_URL =
+  process.env.SHAAYUD_INGEST_URL ||
+  "https://sdk-backend-ibze.onrender.com/api/ingest";
 
 /** Detecta se o objeto é um Hono Context */
 function isHono(x: any): boolean {
@@ -219,11 +214,9 @@ function getMouseFromBody(body: any) {
   };
 }
 
-/** Ingest unificado (Node/Hono) */
+/** Ingest unificado (Node/Hono) — faz UM fetch para o backend */
 export async function ingestPayload(reqLike: any): Promise<boolean> {
-    const core = loadCore();
   const timestamp = new Date();
-  const tsIso = timestamp.toISOString();
   const tsSec = Math.floor(timestamp.getTime() / 1000);
 
   const headersPlain = toPlainHeaders(reqLike);
@@ -259,7 +252,7 @@ export async function ingestPayload(reqLike: any): Promise<boolean> {
       "x-geo-city": geo?.city ?? "",
       "x-geo-timezone": geo?.timezone ?? ""
     },
-    timestamp: tsIso,
+    timestamp: timestamp.toISOString(),
     method,
     path,
     session_id: sessionId,
@@ -275,8 +268,24 @@ export async function ingestPayload(reqLike: any): Promise<boolean> {
     ...mouseBatch
   };
 
-  const res = await core.ingest(JSON.stringify(payload));
-  return typeof res === "string" && res === "ok";
+  // fetch único para o backend
+  const controller = new AbortController();
+  const t = setTimeout(() => controller.abort(), 10_000); // 10s
+  try {
+    const res = await fetch(INGEST_URL, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: controller.signal
+    });
+    const ok = res.ok;
+    // opcional: ler body para debug => const txt = await res.text();
+    return ok;
+  } catch (_e) {
+    return false;
+  } finally {
+    clearTimeout(t);
+  }
 }
 
 /** Middleware Node/Express para carimbar meta de backend */

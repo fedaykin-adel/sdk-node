@@ -11,7 +11,7 @@
     }
   },
   
-  "files": ["dist"],
+  "files": ["dist", "README.md", "package.json"],
 
   "scripts": {
     "build": "npx tsc --project tsconfig.json --pretty",
@@ -23,7 +23,6 @@
   "license": "ISC",
   "description": "",
   "dependencies": {
-    "@shaayud/sdk-core": "file:/home/adel/project/shaarimkodeeb/shaayud/packages/ffi/shaayud-sdk-core-0.1.1.tgz",
     "geoip-lite": "^1.4.10"
   },
   "devDependencies": {
