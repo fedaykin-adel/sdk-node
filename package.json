@@ -17,7 +17,8 @@
     "build": "npx tsc --project tsconfig.json --pretty",
     "clean": "rm -rf dist",
     "prepack": "npm run clean && npm install && rm -rf shaayud-sdk-node-1.0.0.tgz && npm run build",
-    "pack": "npm run prepack && npm pack"
+    "pack": "npm run prepack && npm pack",
+    "prepare": "npm run build"
   },
   "author": "",
   "license": "ISC",
